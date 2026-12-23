@@ -1,0 +1,4 @@
+// 奖牌线校验：俯身抢时间的自动驾驶应拿金牌，不俯身的正常滑拿不到金牌，新手慢慢滑也有铜牌。node tests/medals.mjs
+import { makeCourse } from '../src/core/course.js'; import { Run, MEDALS, medalOf } from '../src/core/run.js'; import { Autopilot } from '../src/core/autopilot.js';
+let bad = 0; for (const id of Object.keys(MEDALS)) { const r = {}; for (const pace of ['fast', 'cruise', 'novice']) { const c = makeCourse(id), run = new Run(c), ap = new Autopilot(c, pace), ev = []; while (!run.finished && run.time < 300) run.step(ap.update(run.s), ev); const m = medalOf(id, { score: run.score, missed: run.missed, falls: run.falls }); r[pace] = `${run.score.toFixed(2)} ${m.name}${m.clean ? '+零失误' : ''}`; if (pace === 'fast' && !(m.name === 'gold' && m.clean)) bad++; if (pace === 'novice' && !run.finished) bad++; if (pace === 'cruise' && m.name === 'gold') bad++; } console.log(bad ? '没过' : '通过', id, `金牌 ${MEDALS[id].gold} 银牌 ${MEDALS[id].silver}`, JSON.stringify(r)); }
+process.exit(bad ? 1 : 0);

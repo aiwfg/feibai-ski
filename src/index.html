@@ -1,0 +1,103 @@
+<!doctype html>
+<!--
+飞白
+本文件内含 three.js：
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+远山地形：United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Terrain Tiles by Mapzen.
+其余素材来源见 说明.md
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d1b2a">
+<title>飞白</title>
+<style>
+:root{--ink:#0c1826;--panel:rgba(10,22,36,.78);--line:rgba(255,255,255,.16);--hot:#ff4d2e;--sun:#ffb648;--txt:#f5f8fb;--dim:rgba(245,248,251,.68);--s:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#a9bfd6;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;outline:none}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.hide{opacity:0!important;pointer-events:none!important;visibility:hidden}
+.lay{position:fixed;inset:0;transition:opacity .35s,visibility .35s;z-index:5}
+/* 加载 */
+#load{background:linear-gradient(#6f93bd,#dfe8f1 70%);display:grid;place-content:center;justify-items:center;gap:22px;z-index:20;color:#10263c}
+#load b{font-size:44px;font-weight:700;letter-spacing:.3em;text-indent:.3em}#load i{display:block;width:220px;height:4px;background:rgba(16,38,60,.18);overflow:hidden}#load i:before{content:"";display:block;height:100%;width:100%;background:#10263c;transform:scaleX(var(--p,0));transform-origin:0 0;transition:transform .15s}#load p{font-size:15px}
+/* 标题 */
+#title{display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(6vw,24px) max(9vh,40px);background:linear-gradient(transparent 45%,rgba(8,20,34,.55))}
+#title h1{font-size:clamp(76px,14vw,168px);line-height:1;font-weight:800;letter-spacing:.06em;text-shadow:0 4px 40px rgba(8,20,34,.35)}
+#title p{font-size:clamp(16px,1.6vw,21px);margin:12px 0 30px;color:#fff;text-shadow:0 1px 12px rgba(8,20,34,.6)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{min-height:50px;padding:0 26px;font-size:18px;font-weight:600;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .15s,transform .1s;white-space:nowrap}
+.btn:hover{background:rgba(24,44,66,.9)}.btn:active{transform:translateY(1px)}.btn.go{background:var(--hot);border-color:transparent}.btn.go:hover{background:#ff623f}.btn kbd{font:600 13px/1 inherit;opacity:.7;margin-left:10px;border:1px solid currentColor;padding:3px 6px}
+/* 选雪道 */
+#pick{background:rgba(8,18,30,.62);display:flex;flex-direction:column;justify-content:center;gap:22px;padding:calc(22px + var(--s)) max(3.2vw,14px) 22px;overflow:auto;touch-action:pan-y}
+#pick header{display:flex;align-items:center;justify-content:space-between;max-width:1320px;width:100%;margin:0 auto}#pick h2{font-size:clamp(24px,2.6vw,34px);font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:1320px;width:100%;margin:0 auto}
+.card{position:relative;display:block;text-align:left;aspect-ratio:3/4.6;max-height:70vh;width:100%;overflow:hidden;background:#24405e;transition:transform .2s}
+.card:hover,.card:focus-visible{transform:translateY(-5px)}.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s}.card:hover img{transform:scale(1.05)}
+.card div.b{position:absolute;inset:auto 0 0;padding:70px 18px 16px;background:linear-gradient(transparent,rgba(6,16,28,.88) 55%)}
+.card h3{font-size:clamp(24px,2.4vw,33px);font-weight:700;line-height:1.2}.card .lv{display:inline-block;font-size:14px;padding:2px 8px;margin-left:10px;vertical-align:middle;background:rgba(255,255,255,.18);font-weight:500}
+.card .d{font-size:14px;line-height:1.55;color:var(--dim);margin:6px 0 12px;min-height:3.1em}.card .r{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:10px;font-size:15px;min-height:42px}.card .r b{font-size:19px}
+.card .k{position:absolute;top:12px;left:12px;font:600 14px/26px inherit;width:26px;text-align:center;background:var(--panel)}
+.md{display:inline-flex;gap:5px;align-items:center}.md:empty{display:none}.md i{width:24px;height:24px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.45),inset 0 -5px 8px rgba(0,0,0,.22)}.gold{background:#f2b632}.silver{background:#c3ccd6}.bronze{background:#c47a45}.clean{background:#fff!important;box-shadow:inset 0 0 0 6px var(--hot)!important}
+/* 滑行时 */
+#hud{pointer-events:none;z-index:4}.tag{position:absolute;background:var(--panel);display:flex;align-items:stretch;white-space:nowrap}
+#tl{left:max(20px,env(safe-area-inset-left));top:calc(18px + var(--s));flex-direction:column}#tl .t{display:flex;align-items:center;font-size:32px;font-weight:700;height:52px;padding:0 18px 0 0}#tl .t span{font-size:16px;font-weight:600;background:var(--hot);align-self:stretch;display:grid;place-items:center;padding:0 13px;margin-right:16px}#tl .g{font-size:16px;padding:6px 18px 8px 13px;border-top:1px solid var(--line);color:var(--dim)}#tl .g b{color:#fff;font-size:18px;margin-left:8px}
+#sunb{height:10px;margin:2px 14px 12px;width:200px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}#sunb i{position:absolute;inset:0;transform-origin:0 0;background:linear-gradient(90deg,#3a5da8,#f0673a 45%,#ffc04d)}
+#sp{right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom,0px));align-items:baseline;padding:6px 18px 8px;gap:8px;font-size:17px}#sp b{font-size:54px;line-height:1;font-weight:700;min-width:1.75em;text-align:right}
+#btns{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(16px + var(--s));display:flex;gap:8px;pointer-events:auto}#btns button{width:46px;height:46px;background:var(--panel);display:grid;place-items:center}#btns svg,.ic{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pops{position:absolute;left:50%;top:24%;transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:8px}.pop{font-size:30px;font-weight:700;padding:5px 18px;background:var(--panel);animation:pop 1.25s forwards;white-space:nowrap}.pop small{font-size:17px;font-weight:500;margin-left:10px;color:var(--dim)}.pop.good{color:#8ff0b5}.pop.bad{color:#ff9d86}@keyframes pop{0%{opacity:0;transform:translateY(14px)}12%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+#hint{position:absolute;left:50%;bottom:calc(5% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);font-size:20px;font-weight:500;padding:12px 24px;transition:opacity .3s;white-space:nowrap}#hint kbd{font:600 17px/1 inherit;border:1.5px solid #fff;padding:4px 9px;margin:0 3px}
+/* 暂停、结果 */
+#pause{background:rgba(8,18,30,.6);display:grid;place-content:center;justify-items:center;gap:26px}#pause h2{font-size:40px;font-weight:700}#pause .row{justify-content:center}.keys{display:grid;grid-template-columns:auto auto auto auto;gap:9px 18px;font-size:15px;color:var(--dim)}.keys b{color:#fff;font-weight:600}
+#res{pointer-events:none}#res .p{pointer-events:auto;position:absolute;left:max(4vw,16px);bottom:max(5vh,18px);width:min(430px,calc(100vw - 32px));background:rgba(10,22,36,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#res .h{display:flex;align-items:center;gap:16px;padding:20px 22px 16px}#res .h .md i{width:52px;height:52px;box-shadow:inset 0 0 0 5px rgba(255,255,255,.45),inset 0 -9px 14px rgba(0,0,0,.25)}#res .h .md i.clean{width:34px;height:34px;box-shadow:inset 0 0 0 9px var(--hot)!important}#res .h small{display:block;font-size:15px;color:var(--dim);margin-bottom:2px}#res .h b{font-size:42px;line-height:1.05;font-weight:700}
+#res dl{display:grid;grid-template-columns:auto auto;gap:7px 20px;padding:14px 22px;border-top:1px solid var(--line);font-size:16px}#res dt{color:var(--dim)}#res dd{text-align:right;font-weight:600}#res .n{padding:0 22px 14px;font-size:16px;color:var(--sun);min-height:0}#res .n:empty{display:none}#res .row{padding:0 22px 20px;gap:9px}#res .btn{min-height:46px;padding:0 17px;font-size:16px}
+#fade{position:fixed;inset:0;background:#e6edf4;opacity:0;pointer-events:none;z-index:3;transition:opacity .25s}#err{position:fixed;inset:0;display:grid;place-content:center;background:#10263c;text-align:center;font-size:18px;line-height:1.8;padding:30px;z-index:30}
+@media (hover:none){.btn kbd{display:none}}
+@media (max-width:760px){.cards{grid-template-columns:repeat(2,1fr);gap:10px}.card{aspect-ratio:3/4.1;max-height:none}.card div.b{padding:50px 12px 10px}.card .d{display:none}.card h3{font-size:22px}.card .lv{font-size:12px;margin-left:6px;padding:1px 6px}.card .r{font-size:13px;padding-top:7px;margin-top:8px;min-height:34px}.card .r b{font-size:16px}#pick{justify-content:flex-start}#tl .t{font-size:25px;height:44px}#tl .t span{padding:0 10px;margin-right:12px;font-size:15px}#sp b{font-size:42px}#hint{font-size:17px;padding:10px 16px;bottom:112px}.keys{grid-template-columns:auto auto}#res .p{left:16px;bottom:16px}#sunb{width:160px}#title{padding-bottom:max(12vh,60px)}}
+@media (max-height:480px){#pick{justify-content:flex-start;gap:10px;padding-top:12px}.cards{grid-template-columns:repeat(4,1fr);gap:10px}.card{aspect-ratio:auto;height:calc(100vh - 88px);max-height:none}.card .d{display:none}.card h3{font-size:21px}.card div.b{padding:40px 12px 8px}#tl .t{font-size:24px;height:40px}#tl .g{padding:4px 14px 5px 11px;font-size:14px}#sp b{font-size:36px}#hint{bottom:16px;font-size:16px;padding:8px 14px}#title h1{font-size:76px}#title p{margin:6px 0 14px}#title{padding-bottom:22px}#res .p{display:grid;grid-template-columns:auto auto;width:min(600px,calc(100vw - 32px));bottom:10px}#res .h{padding:12px 16px}#res dl{border:0;padding:12px 16px;font-size:14px;gap:3px 16px}#res .row,#res .n{grid-column:1/3;padding:0 16px 12px}#pause{gap:12px}#pause h2{font-size:26px}.keys{font-size:13px;gap:4px 14px;grid-template-columns:auto auto auto auto}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.pop{animation:popq 1.25s forwards!important;animation-duration:1.25s!important}@keyframes popq{0%,80%{opacity:1}100%{opacity:0}}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="fade"></div>
+<div id="hud" class="lay hide">
+  <div id="tl" class="tag"><div class="t"><span id="cn"></span><b id="tm" class="num">0.00</b></div><div id="sunb" hidden><i></i></div><div class="g">旗门<b id="gt" class="num">0/0</b></div></div>
+  <div id="btns"><button id="bR" aria-label="重来" title="重来（R）"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 6.3M4 4v7h7"/></svg></button><button id="bM" aria-label="静音" title="静音（M）"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button><button id="bP" aria-label="暂停" title="暂停（Esc）"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div id="pops"></div><div id="hint" class="hide"></div>
+  <div id="sp" class="tag"><b id="kmh" class="num">0</b>km/h</div>
+</div>
+<section id="title" class="lay hide"><h1>飞白</h1><p>从山顶滑到谷底，看看自己留下的雪痕</p><div class="row"><button id="bGo" class="btn go">开始滑<kbd>回车</kbd></button><button id="bPick" class="btn">选雪道</button><button id="bMute2" class="btn">声音：开</button></div></section>
+<section id="pick" class="lay hide"><header><h2>选雪道</h2><button id="bBack" class="btn">返回</button></header><div class="cards" id="cards"></div></section>
+<section id="pause" class="lay hide"><h2>暂停</h2><div class="row"><button id="bOn" class="btn go">继续<kbd>Esc</kbd></button><button id="bAgain" class="btn">重来<kbd>R</kbd></button><button id="bPick2" class="btn">换雪道</button><button id="bMute3" class="btn">声音：开</button></div><div class="keys" id="keys"></div></section>
+<section id="res" class="lay hide"><div class="p"><div class="h"><span class="md" id="rm"></span><span><small id="rn"></small><b id="rs" class="num"></b></span></div><dl id="rd"></dl><p class="n" id="rx"></p><div class="row"><button id="rA" class="btn go">再来一次<kbd>R</kbd></button><button id="rP" class="btn">换雪道</button><button id="rS" class="btn">存成图片</button></div></div></section>
+<div id="load" class="lay"><b>飞白</b><i></i><p>正在上山</p></div>
+<script>/*__JS__*/</script>
+</body>
+</html>

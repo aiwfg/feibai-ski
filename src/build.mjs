@@ -1,0 +1,10 @@
+import { createRequire } from 'module';
+import { readFileSync, writeFileSync, renameSync } from 'fs';
+import { fileURLToPath } from 'url';
+import path from 'path';
+const deps = process.env.FEIBAI_DEPS, req = createRequire(path.join(deps, 'x.js')), esbuild = req('esbuild');
+const here = path.dirname(fileURLToPath(import.meta.url)), out = process.argv[2] || path.join(here, '..', '飞白.html');
+const r = await esbuild.build({ entryPoints: [path.join(here, 'main.js')], bundle: true, minify: true, format: 'iife', target: 'es2020', charset: 'utf8', write: false, nodePaths: [path.join(deps, 'node_modules')], loader: { '.webp': 'binary', '.png': 'binary', '.bin': 'binary', '.jpg': 'binary' }, legalComments: 'none' });
+const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), html = readFileSync(path.join(here, 'index.html'), 'utf8').replace('/*__JS__*/', () => js);
+writeFileSync(out + '.tmp', html); renameSync(out + '.tmp', out);
+console.log('已打包', out, (Buffer.byteLength(html) / 1048576).toFixed(1) + ' MB');

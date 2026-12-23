@@ -1,0 +1,16 @@
+// 护网专项：各种速度、角度撞上去，都要兜住、弹回来，不摔、不卡、不穿。node tests/net.mjs
+import { makeCourse } from '../src/core/course.js'; import { makeSkier, step, DT, noInput } from '../src/core/physics.js'; import { guard } from './player.mjs';
+let bad = 0; const t = (n, v, x = '') => { if (!v) bad++; console.log(v ? '通过' : '没过', n, x); };
+for (const id of ['chenguang', 'lindao', 'yechang', 'zhuiguang']) {
+  const c = makeCourse(id), spots = []; for (let d = 30, run = 0; d < Math.min(c.length - 60, 800); d += 2) { run = c.netSide(d) ? run + 1 : 0; if (run % 12 === 7) spots.push(d); }
+  let n = 0, pass = 0, fall = 0, stuck = 0, noBack = 0, deep = 0, thru = 0, ratio = [], back = [], hold = 0; const why = {};
+  for (const d of spots) for (const v of [7, 12, 18, 26]) for (const ang of [0.3, 0.7, 1.15]) for (const act of ['松手', '一直往网上按', '俯身', '刹车']) {
+    const side = c.netSide(d), x = c.netX(d, side) - side * 5, s = makeSkier(c, d, x, v), ev = [], g = guard(c), dir = Math.atan(c.center(d)) + side * ang; s.yaw = dir; s.vx = Math.sin(dir) * v; s.vd = Math.cos(dir) * v; if (c.near(d).some((o) => Math.hypot(o.x - x, o.d - d) < o.r + 5)) continue; let T = 0, hit = 0, v0 = 0, ok = false, e = '', px = s.x, pd = s.d, still = 0, crashed = '';
+    while (T < (hit ? hit + 3 : 4) && !crashed) { const i = noInput(); if (act === '一直往网上按') i.steer = side; if (act === '俯身') i.tuck = true; if (act === '刹车') i.brake = true; const v1 = s.speed; step(s, i, c, ev); T += DT; for (const q of ev.splice(0)) { if (q.type === 'net' && !hit) { hit = T; v0 = v1; } if (q.type === 'crash') crashed = q.why; if (q.type === 'lift') hold++; } deep = Math.max(deep, s.net); e = g(s) || e; if (hit && !ok && T > hit + 0.1 && !s.net && s.netIn >= 0 && side * (s.x - c.netX(s.d, side)) < -0.55) { ok = true; back.push(T - hit); ratio.push(s.speed / v0); } if (Math.hypot(s.x - px, s.d - pd) > 1.2) { px = s.x; pd = s.d; still = 0; } else still += DT; if (still > 2) stuck++, still = -9; }
+    if (!hit) continue; n++; if (e) { thru++; why[e] = 1; } if (crashed === 'land') fall++; if (!ok && !crashed) noBack++;
+  }
+  const q = (a, k) => a.sort((x, y) => x - y)[Math.floor(a.length * k)] || 0; t(`${id} 撞网 ${n} 次都没穿过去`, n > 0 && !thru, Object.keys(why).join()); t(`${id} 都弹回来，不算摔，不卡住`, !noBack && !fall && !stuck, `没回来 ${noBack}，摔 ${fall}，卡住 ${stuck}`); console.log(`     网最多弯 ${deep.toFixed(2)} 米，离网用时中位 ${q(back, 0.5).toFixed(2)} 秒，离网时速度是撞上时的 ${(q(ratio, 0.5) * 100).toFixed(0)}%`);
+  // 人已经在网外：碰到网就用雪雾盖住，送回道里
+  let m = 0, home = 0, leak = 0; for (const d of spots) for (const v of [4, 9]) { const side = c.netSide(d), x = c.netX(d, side) + side * 3, s = makeSkier(c, d, x, v), ev = [], g = guard(c), dir = Math.atan(c.center(d)) - side * 0.7; s.yaw = dir; s.vx = Math.sin(dir) * v; s.vd = Math.cos(dir) * v; let T = 0, e = '', L = false; while (T < 3 && !L) { step(s, { ...noInput(), steer: -side }, c, ev); T += DT; e = g(s) || e; if (ev.some((q) => q.type === 'lift')) L = true; if (ev.some((q) => q.type === 'crash')) break; } if (!L) { if (e) leak++; continue; } m++; while (s.mode === 'lift') step(s, noInput(), c, ev); if (Math.abs(s.x - c.cx(s.d)) < c.halfW(s.d)) home++; } t(`${id} 网外的人碰到网，${m} 次都送回道里`, home === m && !leak);
+}
+process.exit(bad ? 1 : 0);
